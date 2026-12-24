@@ -49,6 +49,7 @@ const createEndpoint = asyncHandler(async (req, res) => {
     description: req.body.description ? req.body.description.trim() : '',
     hasBaseline,
     baselineResponse: hasBaseline ? req.body.baselineResponse : null,
+    baselineVersion: hasBaseline ? 1 : 0,
     baselineUpdatedAt: hasBaseline ? new Date() : null,
   });
 
@@ -82,6 +83,7 @@ const updateEndpoint = asyncHandler(async (req, res) => {
   if (Object.hasOwn(req.body, 'baselineResponse')) {
     endpoint.hasBaseline = true;
     endpoint.baselineResponse = req.body.baselineResponse;
+    endpoint.baselineVersion = (endpoint.baselineVersion || 0) + 1;
     endpoint.baselineUpdatedAt = new Date();
     // Needed so Mongoose persists replacements inside a Mixed field
     endpoint.markModified('baselineResponse');

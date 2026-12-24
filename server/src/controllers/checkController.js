@@ -49,6 +49,7 @@ const runCheck = asyncHandler(async (req, res) => {
     breakingCount,
     safeCount,
     status,
+    baseBaselineVersion: endpoint.baselineVersion || 0,
     isApproved: false,
   });
 
@@ -70,13 +71,25 @@ const approveCheck = asyncHandler(async (req, res) => {
     throw createError(404, 'Check not found.');
   }
 
+  if (check.isApproved) {
+    throw createError(409, 'This check has already been approved.');
+  }
+
   const endpoint = await Endpoint.findOne({ _id: check.endpoint, owner: req.userId });
   if (!endpoint) {
     throw createError(404, 'Endpoint not found.');
   }
 
+  if (check.baseBaselineVersion !== (endpoint.baselineVersion || 0)) {
+    throw createError(
+      409,
+      'This check is outdated because a newer baseline has already been saved. Run a new check before approving.'
+    );
+  }
+
   endpoint.hasBaseline = true;
   endpoint.baselineResponse = check.newResponse;
+  endpoint.baselineVersion = (endpoint.baselineVersion || 0) + 1;
   endpoint.baselineUpdatedAt = new Date();
   endpoint.markModified('baselineResponse');
   await endpoint.save();

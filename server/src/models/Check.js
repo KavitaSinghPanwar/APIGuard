@@ -89,6 +89,11 @@ const checkSchema = new mongoose.Schema(
       required: true,
       enum: ['breaking', 'safe'],
     },
+    baseBaselineVersion: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
     isApproved: {
       type: Boolean,
       default: false,

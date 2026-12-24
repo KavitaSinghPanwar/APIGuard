@@ -41,6 +41,10 @@ const endpointSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: null,
     },
+    baselineVersion: {
+      type: Number,
+      default: 0,
+    },
     baselineUpdatedAt: {
       type: Date,
       default: null,
