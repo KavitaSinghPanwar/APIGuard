@@ -75,24 +75,30 @@ const approveCheck = asyncHandler(async (req, res) => {
     throw createError(409, 'This check has already been approved.');
   }
 
-  const endpoint = await Endpoint.findOne({ _id: check.endpoint, owner: req.userId });
-  if (!endpoint) {
-    throw createError(404, 'Endpoint not found.');
-  }
+  // Atomically update only if the endpoint is still at the baselineVersion this check saw
+  const endpoint = await Endpoint.findOneAndUpdate(
+    {
+      _id: check.endpoint,
+      owner: req.userId,
+      baselineVersion: check.baseBaselineVersion,
+    },
+    {
+      $set: {
+        hasBaseline: true,
+        baselineResponse: check.newResponse,
+        baselineUpdatedAt: new Date(),
+      },
+      $inc: { baselineVersion: 1 },
+    },
+    { new: true }
+  );
 
-  if (check.baseBaselineVersion !== (endpoint.baselineVersion || 0)) {
+  if (!endpoint) {
     throw createError(
       409,
       'This check is outdated because a newer baseline has already been saved. Run a new check before approving.'
     );
   }
-
-  endpoint.hasBaseline = true;
-  endpoint.baselineResponse = check.newResponse;
-  endpoint.baselineVersion = (endpoint.baselineVersion || 0) + 1;
-  endpoint.baselineUpdatedAt = new Date();
-  endpoint.markModified('baselineResponse');
-  await endpoint.save();
 
   check.isApproved = true;
   await check.save();

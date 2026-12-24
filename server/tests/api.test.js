@@ -418,6 +418,78 @@ describe('Checks, baseline approval, and error handling', () => {
     const latestEndpoint = await Endpoint.findById(endpoint._id);
     assert.deepStrictEqual(latestEndpoint.baselineResponse, { version: 99 });
   });
+
+  test('allows only one approval when approving the same check twice simultaneously', async () => {
+    const user = await registerUser('Alice', 'alice@example.com');
+    const { endpoint } = await seedProjectFlow(user.token, { version: 1 });
+
+    const checkRes = await request(app)
+      .post(`/api/endpoints/${endpoint._id}/checks`)
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({ newResponse: { version: 2 } });
+    assert.strictEqual(checkRes.status, 201);
+    const checkId = checkRes.body.check._id;
+
+    const [res1, res2] = await Promise.all([
+      request(app)
+        .post(`/api/checks/${checkId}/approve`)
+        .set('Authorization', `Bearer ${user.token}`),
+      request(app)
+        .post(`/api/checks/${checkId}/approve`)
+        .set('Authorization', `Bearer ${user.token}`),
+    ]);
+
+    const statuses = [res1.status, res2.status].sort((a, b) => a - b);
+    assert.deepStrictEqual(statuses, [200, 409]);
+
+    const latestEndpoint = await Endpoint.findById(endpoint._id);
+    assert.strictEqual(latestEndpoint.baselineVersion, 2);
+    assert.deepStrictEqual(latestEndpoint.baselineResponse, { version: 2 });
+
+    const checkInDb = await Check.findById(checkId);
+    assert.strictEqual(checkInDb.isApproved, true);
+  });
+
+  test('allows only one approval when approving two checks from the same baseline version simultaneously', async () => {
+    const user = await registerUser('Alice', 'alice@example.com');
+    const { endpoint } = await seedProjectFlow(user.token, { version: 1 });
+
+    const checkARes = await request(app)
+      .post(`/api/endpoints/${endpoint._id}/checks`)
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({ newResponse: { version: 2, branch: 'A' } });
+    const checkBRes = await request(app)
+      .post(`/api/endpoints/${endpoint._id}/checks`)
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({ newResponse: { version: 2, branch: 'B' } });
+    assert.strictEqual(checkARes.status, 201);
+    assert.strictEqual(checkBRes.status, 201);
+
+    const checkAId = checkARes.body.check._id;
+    const checkBId = checkBRes.body.check._id;
+
+    const [resA, resB] = await Promise.all([
+      request(app)
+        .post(`/api/checks/${checkAId}/approve`)
+        .set('Authorization', `Bearer ${user.token}`),
+      request(app)
+        .post(`/api/checks/${checkBId}/approve`)
+        .set('Authorization', `Bearer ${user.token}`),
+    ]);
+
+    const statuses = [resA.status, resB.status].sort((a, b) => a - b);
+    assert.deepStrictEqual(statuses, [200, 409]);
+
+    const latestEndpoint = await Endpoint.findById(endpoint._id);
+    assert.strictEqual(latestEndpoint.baselineVersion, 2);
+
+    const checkAInDb = await Check.findById(checkAId);
+    const checkBInDb = await Check.findById(checkBId);
+    const approvedChecks = [checkAInDb, checkBInDb].filter((c) => c.isApproved);
+    assert.strictEqual(approvedChecks.length, 1);
+
+    assert.deepStrictEqual(latestEndpoint.baselineResponse, approvedChecks[0].newResponse);
+  });
 });
 
 describe('Cascade deletes', () => {
