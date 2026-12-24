@@ -107,17 +107,60 @@ export default function ProjectsPage() {
     }
   }
 
+  const totalEndpoints = projects.reduce((sum, p) => sum + (p.endpointCount || 0), 0);
+
   return (
     <div>
       <div className="page-header">
         <div>
           <h1>Projects</h1>
-          <p className="page-subtitle">Organize API endpoints and track breaking changes.</p>
+          <p className="page-subtitle">Organize API endpoints and catch breaking changes early.</p>
         </div>
         <button type="button" className="btn btn-primary" onClick={openCreateForm}>
           + New Project
         </button>
       </div>
+
+      {!loading && (
+        <div className="stats-grid">
+          <div className="stat-card">
+            <span className="stat-icon stat-icon-primary" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              </svg>
+            </span>
+            <div>
+              <div className="stat-label">Projects</div>
+              <div className="stat-value">{projects.length}</div>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-icon stat-icon-safe" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+              </svg>
+            </span>
+            <div>
+              <div className="stat-label">Monitored Endpoints</div>
+              <div className="stat-value">{totalEndpoints}</div>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-icon stat-icon-warn" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </span>
+            <div>
+              <div className="stat-label">Workspace</div>
+              <div className="stat-value" style={{ fontSize: '1.1rem' }}>Private JWT</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="alert alert-error" role="alert">
@@ -183,19 +226,33 @@ export default function ProjectsPage() {
         <div className="card-list">
           {projects.map((project) => (
             <article key={project._id} className="item-card">
-              <h2 className="item-card-title">
-                <Link to={`/projects/${project._id}`}>{project.name}</Link>
-              </h2>
-              {project.description && <p className="item-card-desc">{project.description}</p>}
-              <div className="item-card-meta">
-                <span>
-                  {project.endpointCount || 0}{' '}
-                  {project.endpointCount === 1 ? 'endpoint' : 'endpoints'}
+              <div className="item-card-head">
+                <span className="project-avatar" aria-hidden="true">
+                  {project.name
+                    .trim()
+                    .split(/[^a-zA-Z0-9]+/)
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join('')
+                    .toUpperCase() || 'PR'}
                 </span>
+                <div>
+                  <h2 className="item-card-title">
+                    <Link to={`/projects/${project._id}`}>{project.name}</Link>
+                  </h2>
+                  <div className="item-card-meta">
+                    <span>
+                      {project.endpointCount || 0}{' '}
+                      {project.endpointCount === 1 ? 'endpoint' : 'endpoints'}
+                    </span>
+                  </div>
+                </div>
               </div>
+              {project.description && <p className="item-card-desc">{project.description}</p>}
               <div className="item-card-actions">
                 <Link to={`/projects/${project._id}`} className="btn btn-sm btn-primary">
-                  Open
+                  Open Project
                 </Link>
                 <button
                   type="button"

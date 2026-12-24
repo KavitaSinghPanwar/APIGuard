@@ -34,6 +34,7 @@ export default function JsonEditor({
   const hasText = value.trim().length > 0;
   const parsed = hasText ? parseJsonInput(value) : { valid: true, error: null, bytes: 0 };
   const kb = (parsed.bytes / 1024).toFixed(1);
+  const pct = Math.min(100, (parsed.bytes / MAX_BYTES) * 100);
 
   function handleFormat() {
     const result = parseJsonInput(value);
@@ -44,30 +45,41 @@ export default function JsonEditor({
 
   return (
     <div className="field">
-      <div className="json-toolbar">
-        <label htmlFor={id}>{label}</label>
-        <div className="form-actions">
-          <span className="json-meta">{kb} KB / 1000 KB</span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={handleFormat}
-            disabled={!hasText || !parsed.valid}
-          >
-            Format JSON
-          </button>
+      <div className={`json-shell ${hasText && !parsed.valid ? 'invalid-json' : ''}`}>
+        <div className="json-toolbar">
+          <label htmlFor={id}>
+            <span className={`json-dot ${hasText && !parsed.valid ? 'is-invalid' : ''}`} />
+            <span>{label}</span>
+          </label>
+          <div className="form-actions">
+            <span className="json-meta">{kb} KB / 1000 KB</span>
+            <button
+              type="button"
+              className="json-format-btn"
+              onClick={handleFormat}
+              disabled={!hasText || !parsed.valid}
+            >
+              Format JSON
+            </button>
+          </div>
+        </div>
+        <textarea
+          id={id}
+          className="json-textarea"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          rows={rows}
+          spellCheck={false}
+          required={required}
+        />
+        <div className="json-progress">
+          <div
+            className={`json-progress-bar ${parsed.bytes > MAX_BYTES ? 'is-over' : ''}`}
+            style={{ width: `${pct}%` }}
+          />
         </div>
       </div>
-      <textarea
-        id={id}
-        className={`json-textarea ${hasText && !parsed.valid ? 'invalid-json' : ''}`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        rows={rows}
-        spellCheck={false}
-        required={required}
-      />
       {hasText && !parsed.valid && (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 0 }}>
           {parsed.error}

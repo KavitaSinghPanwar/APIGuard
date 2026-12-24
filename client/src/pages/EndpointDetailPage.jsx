@@ -33,7 +33,6 @@ export default function EndpointDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Endpoint details edit/delete
   const [editingMeta, setEditingMeta] = useState(false);
   const [metaMethod, setMetaMethod] = useState('GET');
   const [metaPath, setMetaPath] = useState('/');
@@ -42,13 +41,11 @@ export default function EndpointDetailPage() {
   const [confirmDeleteEndpoint, setConfirmDeleteEndpoint] = useState(false);
   const [deletingEndpoint, setDeletingEndpoint] = useState(false);
 
-  // Baseline editor
   const [baselineText, setBaselineText] = useState('');
   const [baselineMessage, setBaselineMessage] = useState('');
   const [baselineError, setBaselineError] = useState('');
   const [savingBaseline, setSavingBaseline] = useState(false);
 
-  // Consumers form
   const [showConsumerForm, setShowConsumerForm] = useState(false);
   const [editingConsumer, setEditingConsumer] = useState(null);
   const [consumerName, setConsumerName] = useState('');
@@ -59,7 +56,6 @@ export default function EndpointDetailPage() {
   const [deleteConsumerTarget, setDeleteConsumerTarget] = useState(null);
   const [deletingConsumer, setDeletingConsumer] = useState(false);
 
-  // Run check & approve
   const [newResponseText, setNewResponseText] = useState('');
   const [checkError, setCheckError] = useState('');
   const [runningCheck, setRunningCheck] = useState(false);
@@ -311,6 +307,14 @@ export default function EndpointDetailPage() {
     !selectedCheck.isApproved &&
     selectedCheck.baseBaselineVersion !== (endpoint.baselineVersion || 0);
 
+  const uniqueAffectedCount = selectedCheck
+    ? new Set(
+        selectedCheck.changes
+          .flatMap((c) => c.affectedConsumers || [])
+          .map((c) => c.consumer || c.name)
+      ).size
+    : 0;
+
   return (
     <div>
       <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -323,8 +327,8 @@ export default function EndpointDetailPage() {
 
       <div className="page-header">
         <div>
-          <h1 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <StatusBadge variant="method">{endpoint.method}</StatusBadge>
+          <h1 style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <StatusBadge method={endpoint.method}>{endpoint.method}</StatusBadge>
             <span className="mono">{endpoint.path}</span>
           </h1>
           <p className="page-subtitle">
@@ -445,7 +449,7 @@ export default function EndpointDetailPage() {
           <form className="form-stack" onSubmit={handleSaveBaseline}>
             <JsonEditor
               id="baseline-json"
-              label="Baseline JSON response"
+              label="baseline.json"
               value={baselineText}
               onChange={setBaselineText}
               placeholder={'{\n  "user": {\n    "name": "Ada",\n    "email": "ada@example.com"\n  }\n}'}
@@ -469,15 +473,7 @@ export default function EndpointDetailPage() {
           </div>
 
           {showConsumerForm && (
-            <div
-              style={{
-                border: '1px solid var(--border)',
-                borderRadius: '6px',
-                padding: '0.85rem',
-                marginBottom: '0.9rem',
-                background: 'var(--bg)',
-              }}
-            >
+            <div className="card-subtle">
               {consumerError && (
                 <div className="alert alert-error" role="alert">
                   {consumerError}
@@ -554,7 +550,14 @@ export default function EndpointDetailPage() {
               {consumers.map((consumer) => (
                 <div key={consumer._id} className="consumer-row">
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        flexWrap: 'wrap',
+                      }}
+                    >
                       <strong>{consumer.name}</strong>
                       <StatusBadge variant="neutral">{consumer.type}</StatusBadge>
                     </div>
@@ -613,7 +616,7 @@ export default function EndpointDetailPage() {
         <form className="form-stack" onSubmit={handleRunCheck}>
           <JsonEditor
             id="new-response-json"
-            label="New sample JSON response"
+            label="candidate-response.json"
             value={newResponseText}
             onChange={setNewResponseText}
             placeholder={'{\n  "user": {\n    "name": "Ada"\n  },\n  "active": true\n}'}
@@ -626,7 +629,7 @@ export default function EndpointDetailPage() {
               className="btn btn-primary"
               disabled={runningCheck || !endpoint.hasBaseline}
             >
-              {runningCheck ? 'Running Check...' : 'Run Check'}
+              {runningCheck ? 'Running Check...' : 'Run Breaking-Change Check'}
             </button>
           </div>
         </form>
@@ -658,18 +661,55 @@ export default function EndpointDetailPage() {
             </div>
           )}
 
+          <div className="stats-grid" style={{ marginBottom: '1rem' }}>
+            <div className="stat-card">
+              <span className="stat-icon stat-icon-danger" aria-hidden="true">
+                <strong>!</strong>
+              </span>
+              <div>
+                <div className="stat-label">Breaking</div>
+                <div className="stat-value">{selectedCheck.breakingCount}</div>
+              </div>
+            </div>
+            <div className="stat-card">
+              <span className="stat-icon stat-icon-safe" aria-hidden="true">
+                <strong>+</strong>
+              </span>
+              <div>
+                <div className="stat-label">Safe Added</div>
+                <div className="stat-value">{selectedCheck.safeCount}</div>
+              </div>
+            </div>
+            <div className="stat-card">
+              <span className="stat-icon stat-icon-warn" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
+              <div>
+                <div className="stat-label">Affected Consumers</div>
+                <div className="stat-value">{uniqueAffectedCount}</div>
+              </div>
+            </div>
+            <div className="stat-card">
+              <span className="stat-icon stat-icon-primary" aria-hidden="true">
+                <strong>v{selectedCheck.baseBaselineVersion}</strong>
+              </span>
+              <div>
+                <div className="stat-label">Compared To</div>
+                <div className="stat-value" style={{ fontSize: '1.1rem' }}>
+                  Baseline v{selectedCheck.baseBaselineVersion}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="summary-bar">
-            <div className="history-meta">
+            <div className="summary-stats">
               <StatusBadge variant={selectedCheck.status}>{selectedCheck.status}</StatusBadge>
-              <span>
-                <strong>{selectedCheck.breakingCount}</strong> breaking
-              </span>
-              <span>•</span>
-              <span>
-                <strong>{selectedCheck.safeCount}</strong> safe
-              </span>
-              <span>•</span>
-              <span>Compared to v{selectedCheck.baseBaselineVersion}</span>
               {selectedCheck.isApproved && <StatusBadge variant="approved">approved</StatusBadge>}
               {isSelectedOutdated && <StatusBadge variant="warn">outdated</StatusBadge>}
             </div>
@@ -689,10 +729,10 @@ export default function EndpointDetailPage() {
           <ChangeList changes={selectedCheck.changes} />
 
           <details style={{ marginTop: '1rem' }}>
-            <summary style={{ cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
+            <summary style={{ cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600 }}>
               View checked JSON payload
             </summary>
-            <pre className="json-preview" style={{ marginTop: '0.5rem' }}>
+            <pre className="json-preview" style={{ marginTop: '0.55rem' }}>
               {JSON.stringify(selectedCheck.newResponse, null, 2)}
             </pre>
           </details>
@@ -718,7 +758,8 @@ export default function EndpointDetailPage() {
                   <div className="history-meta">
                     <StatusBadge variant={check.status}>{check.status}</StatusBadge>
                     <span>
-                      {check.breakingCount} breaking, {check.safeCount} safe
+                      <strong>{check.breakingCount}</strong> breaking,{' '}
+                      <strong>{check.safeCount}</strong> safe
                     </span>
                     <span className="field-hint">vs v{check.baseBaselineVersion}</span>
                     {check.isApproved && <StatusBadge variant="approved">approved</StatusBadge>}

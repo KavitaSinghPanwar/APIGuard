@@ -16,7 +16,6 @@ export default function ProjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Project edit/delete
   const [editingProject, setEditingProject] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [projectDesc, setProjectDesc] = useState('');
@@ -24,7 +23,6 @@ export default function ProjectDetailPage() {
   const [confirmProjectDelete, setConfirmProjectDelete] = useState(false);
   const [deletingProject, setDeletingProject] = useState(false);
 
-  // Endpoint create/edit
   const [showEndpointForm, setShowEndpointForm] = useState(false);
   const [editingEndpoint, setEditingEndpoint] = useState(null);
   const [method, setMethod] = useState('GET');
@@ -204,6 +202,9 @@ export default function ProjectDetailPage() {
     );
   }
 
+  const withBaselineCount = endpoints.filter((ep) => ep.hasBaseline).length;
+  const breakingCount = endpoints.filter((ep) => ep.latestCheck?.status === 'breaking').length;
+
   return (
     <div>
       <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -232,6 +233,48 @@ export default function ProjectDetailPage() {
           >
             Delete Project
           </button>
+        </div>
+      </div>
+
+      <div className="stats-grid">
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-primary" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+          </span>
+          <div>
+            <div className="stat-label">Endpoints</div>
+            <div className="stat-value">{endpoints.length}</div>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-safe" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+          </span>
+          <div>
+            <div className="stat-label">With Baseline</div>
+            <div className="stat-value">{withBaselineCount}</div>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-danger" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          </span>
+          <div>
+            <div className="stat-label">Latest Breaking</div>
+            <div className="stat-value">{breakingCount}</div>
+          </div>
         </div>
       </div>
 
@@ -292,15 +335,7 @@ export default function ProjectDetailPage() {
         </div>
 
         {showEndpointForm && (
-          <div
-            style={{
-              border: '1px solid var(--border)',
-              borderRadius: '6px',
-              padding: '1rem',
-              marginBottom: '1rem',
-              background: 'var(--bg)',
-            }}
-          >
+          <div className="card-subtle">
             <h3 style={{ margin: '0 0 0.75rem', fontSize: '1rem' }}>
               {editingEndpoint ? 'Edit Endpoint' : 'New Endpoint'}
             </h3>
@@ -395,7 +430,7 @@ export default function ProjectDetailPage() {
                     to={`/projects/${projectId}/endpoints/${endpoint._id}`}
                     className="endpoint-link"
                   >
-                    <StatusBadge variant="method">{endpoint.method}</StatusBadge>
+                    <StatusBadge method={endpoint.method}>{endpoint.method}</StatusBadge>
                     <span className="mono">{endpoint.path}</span>
                   </Link>
                   {endpoint.description && (

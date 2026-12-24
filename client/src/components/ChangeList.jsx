@@ -23,34 +23,38 @@ export default function ChangeList({ changes }) {
             <StatusBadge variant="neutral">{change.kind}</StatusBadge>
             <span className="change-path">{change.path}</span>
             {change.kind === 'type_changed' && (
-              <span className="change-types">
-                {change.oldType} -&gt; {change.newType}
+              <span className="change-types mono">
+                {change.oldType} → {change.newType}
               </span>
             )}
           </div>
 
           {change.breaking && (
             <div className="affected-box">
-              <strong>Affected consumers:</strong>{' '}
+              <strong>Affected consumers</strong>{' '}
               {change.affectedConsumers && change.affectedConsumers.length > 0 ? (
-                <ul className="affected-list">
+                <div className="affected-chips">
                   {change.affectedConsumers.map((consumer, idx) => (
-                    <li key={`${consumer.consumer || consumer.name}-${idx}`}>
-                      <strong>{consumer.name}</strong>{' '}
+                    <div
+                      key={`${consumer.consumer || consumer.name}-${idx}`}
+                      className="affected-chip"
+                    >
+                      <strong>{consumer.name}</strong>
                       <StatusBadge variant="neutral">{consumer.type}</StatusBadge>
                       {change.path === '(root)' ? (
-                        <span className="change-types"> — entire response changed at (root)</span>
+                        <span>
+                          entire response changed at <code>(root)</code>
+                        </span>
                       ) : consumer.matchedFields && consumer.matchedFields.length > 0 ? (
-                        <span className="change-types">
-                          {' '}
-                          — uses <code>{consumer.matchedFields.join(', ')}</code>
+                        <span>
+                          uses <code>{consumer.matchedFields.join(', ')}</code>
                         </span>
                       ) : null}
-                    </li>
+                    </div>
                   ))}
-                </ul>
+                </div>
               ) : (
-                <span className="change-types">No registered consumers match this field.</span>
+                <span className="change-types"> — no registered consumers match this path.</span>
               )}
             </div>
           )}
